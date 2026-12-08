@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, Copy, ExternalLink, PenLine, RefreshCw, Star, X } from "lucide-react";
+import { ArrowRight, Check, Clipboard, Copy, ExternalLink, RefreshCw, Star, X } from "lucide-react";
 import { Button } from "./Button";
 import { PlatformIcon } from "./PlatformIcon";
 import { copyTextToClipboard } from "@/components/utils/reviewPlatform";
@@ -65,7 +65,6 @@ export const ReviewPromptModal = ({
     );
     const [noteCopied, setNoteCopied] = useState(false);
 
-    const isGoogle = platform.key === "google";
     const isYelp = platform.key === "yelp";
 
     useEffect(() => {
@@ -174,17 +173,6 @@ export const ReviewPromptModal = ({
         (isYelp
             ? `Find us on Yelp and share your experience.${displayEmployeeName ? ` Mentioning ${displayEmployeeName} by name helps them get recognized.` : ""}`
             : `Would you take 30 seconds to share it on ${platform.label}?${displayEmployeeName ? ` Mentioning ${displayEmployeeName} by name helps them get recognized.` : ""}`);
-
-    const steps = [
-        {
-            icon: Star,
-            text: isGoogle ? "Tap the stars to rate us" : isYelp ? "Find our studio on Yelp" : `Rate us on ${platform.label}`,
-        },
-        {
-            icon: PenLine,
-            text: displayEmployeeName ? `Paste your note & mention ${displayEmployeeName}` : "Paste your note & share your experience",
-        },
-    ];
 
     const transition = prefersReducedMotion
         ? { duration: 0 }
@@ -296,24 +284,6 @@ export const ReviewPromptModal = ({
                                     </p>
                                 </div>
 
-                                {/* Steps */}
-                                <ol className="mt-4 sm:mt-6 grid grid-cols-2 gap-2 sm:gap-2.5">
-                                    {steps.map(({ icon: Icon, text }, index) => (
-                                        <li
-                                            key={text}
-                                            className="flex items-start gap-2 sm:gap-2.5 rounded-xl border border-primary-secondary bg-primary-light p-2.5 sm:p-3 text-left"
-                                        >
-                                            <span className="flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-primary-base text-[10px] sm:text-[11px] font-black text-white">
-                                                {index + 1}
-                                            </span>
-                                            <span className="text-[11px] sm:text-xs font-semibold text-grey-4 leading-snug">
-                                                <Icon size={11} className="inline -mt-0.5 mr-1 text-primary-base" />
-                                                {text}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ol>
-
                                 {/* Quick-tap highlight chips */}
                                 <div className="mt-4 sm:mt-5 space-y-1.5 sm:space-y-2 text-left">
                                     <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-grey-2">
@@ -340,13 +310,18 @@ export const ReviewPromptModal = ({
                                     </div>
                                 </div>
 
-                                {/* Editable shout-out note */}
+                                {/* Editable review draft */}
                                 <div className="mt-3.5 sm:mt-4 space-y-1.5 sm:space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <label htmlFor={noteId} className="text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-grey-2">
-                                            Your shout-out <span className="normal-case tracking-normal font-medium">(optional)</span>
+                                    <div className="flex items-start justify-between gap-2">
+                                        <label htmlFor={noteId} className="flex flex-col text-left">
+                                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-grey-2 leading-tight">
+                                                Your Review
+                                            </span>
+                                            <span className="text-[11px] sm:text-xs font-medium text-grey-5 leading-snug">
+                                                (we wrote a draft for you)
+                                            </span>
                                         </label>
-                                        <div className="flex items-center gap-1">
+                                        <div className="flex items-center gap-1 shrink-0">
                                             <button
                                                 type="button"
                                                 onClick={handleShuffleNote}
@@ -374,13 +349,10 @@ export const ReviewPromptModal = ({
                                         rows={3}
                                         className="w-full resize-none rounded-xl border border-gray-200 bg-white p-2.5 sm:p-3.5 text-xs sm:text-sm text-gray-700 placeholder-gray-400 shadow-xs transition-all duration-300 focus:border-primary-base focus:outline-none focus:ring-2 focus:ring-primary-base/20"
                                     />
-                                    <p className="text-[10px] sm:text-[11px] font-medium text-grey-2">
-                                        We'll copy this for you. Just paste it into your review.
-                                    </p>
                                 </div>
 
-                                {/* Actions */}
-                                <div className="mt-4 sm:mt-6 space-y-1.5 sm:space-y-2">
+                                {/* Actions & linear 3-step guide */}
+                                <div className="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3">
                                     <Button
                                         ref={primaryRef}
                                         type="button"
@@ -391,10 +363,71 @@ export const ReviewPromptModal = ({
                                         <span>{platform.ctaLabel}</span>
                                         <ExternalLink size={13} className="text-white/70" />
                                     </Button>
+
+                                    <p className="text-center text-[11px] sm:text-xs italic font-medium text-grey-5">
+                                        Your review is automatically copied.
+                                    </p>
+
+                                    <div
+                                        aria-label="How to post your review"
+                                        className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1 sm:gap-2 rounded-2xl bg-neutral-quaternary/80 border border-grey-1/70 px-2 sm:px-3 py-3 text-center"
+                                    >
+                                        <div className="flex flex-col items-center">
+                                            <ExternalLink
+                                                size={18}
+                                                strokeWidth={1.75}
+                                                aria-hidden="true"
+                                                className="mb-1.5 text-dark-1/85 sm:h-5 sm:w-5"
+                                            />
+                                            <span className="text-[11px] sm:text-xs font-bold text-dark-1 leading-tight">
+                                                1. Go to {platform.label}
+                                            </span>
+                                            <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-grey-5 leading-tight">
+                                                (we&apos;ll take you there)
+                                            </span>
+                                        </div>
+
+                                        <div aria-hidden="true" className="self-center flex items-center justify-center text-dark-1/70">
+                                            <ArrowRight size={14} strokeWidth={2} />
+                                        </div>
+
+                                        <div className="flex flex-col items-center">
+                                            <Clipboard
+                                                size={18}
+                                                strokeWidth={1.75}
+                                                aria-hidden="true"
+                                                className="mb-1.5 text-dark-1/85 sm:h-5 sm:w-5"
+                                            />
+                                            <span className="text-[11px] sm:text-xs font-bold text-dark-1 leading-tight">
+                                                2. Paste
+                                                <br />
+                                                your review
+                                            </span>
+                                        </div>
+
+                                        <div aria-hidden="true" className="self-center flex items-center justify-center text-dark-1/70">
+                                            <ArrowRight size={14} strokeWidth={2} />
+                                        </div>
+
+                                        <div className="flex flex-col items-center">
+                                            <Star
+                                                size={18}
+                                                strokeWidth={1.75}
+                                                aria-hidden="true"
+                                                className="mb-1.5 text-dark-1/85 sm:h-5 sm:w-5"
+                                            />
+                                            <span className="text-[11px] sm:text-xs font-bold text-dark-1 leading-tight">
+                                                3. Tap Post
+                                                <br />
+                                                to share
+                                            </span>
+                                        </div>
+                                    </div>
+
                                     <button
                                         type="button"
                                         onClick={onClose}
-                                        className="w-full py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-grey-5 hover:text-dark-1 cursor-pointer transition-colors focus:outline-none focus-visible:underline"
+                                        className="w-full py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-grey-5 hover:text-dark-1 cursor-pointer transition-colors focus:outline-none focus-visible:underline"
                                     >
                                         Maybe later
                                     </button>
