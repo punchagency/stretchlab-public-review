@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     copyTextToClipboard,
+    isSafeExternalUrl,
     openExternalLink,
     renderErrorToast,
     renderSuccessToast,
 } from "@/components/utils";
+import { trackReviewEvent } from "@/service/review";
 import type { ReviewLink } from "@/types/review";
 
 export type ReviewPromptStatus = "idle" | "dismissed" | "opened";
@@ -46,8 +48,16 @@ export const useExternalReviewPrompt = ({ token, link, employeeName }: Options) 
     const [isOpen, setIsOpen] = useState(false);
     const [status, setStatus] = useState<ReviewPromptStatus>(() => readStatus(token));
     const timerRef = useRef<number | undefined>(undefined);
+    const shownTokenRef = useRef<string | null>(null);
 
     useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
+    useEffect(() => {
+        if (isOpen && token && shownTokenRef.current !== token) {
+            shownTokenRef.current = token;
+            trackReviewEvent(token, "prompt_shown");
+        }
+    }, [isOpen, token]);
 
     const persist = useCallback(
         (next: ReviewPromptStatus) => {
@@ -72,6 +82,7 @@ export const useExternalReviewPrompt = ({ token, link, employeeName }: Options) 
         setIsOpen(false);
         if (readStatus(token) !== "opened" && status !== "opened") {
             persist("dismissed");
+            trackReviewEvent(token, "dismissed");
         }
     }, [persist, status, token]);
 
@@ -84,8 +95,16 @@ export const useExternalReviewPrompt = ({ token, link, employeeName }: Options) 
         (note?: string) => {
             if (!link) return false;
 
+            if (!isSafeExternalUrl(link.link_url)) {
+                renderErrorToast("We couldn't open the review page. Please try again.");
+                return false;
+            }
+
             const trimmedNote = note?.trim() ?? "";
             const copyPromise = trimmedNote ? copyTextToClipboard(trimmedNote) : Promise.resolve(false);
+
+            // Fire before opening/navigating so keepalive fetch survives same-tab redirects.
+            trackReviewEvent(token, "review_clicked", { beacon: true });
 
             const opened = openExternalLink(link.link_url);
             if (!opened) {
@@ -106,7 +125,7 @@ export const useExternalReviewPrompt = ({ token, link, employeeName }: Options) 
 
             return true;
         },
-        [employeeName, link, persist]
+        [employeeName, link, persist, token]
     );
 
     return {
